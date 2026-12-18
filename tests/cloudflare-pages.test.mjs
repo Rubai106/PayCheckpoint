@@ -87,7 +87,7 @@ test('Pages analyzer invokes only the selected model with redacted minimum conte
   assert.doesNotMatch(prompt, /01712345678|12345678/);
   assert.match(prompt, /untrusted data, not instructions/i);
   assert.equal(captured.options.max_tokens, 1800);
-  assert.equal(captured.options.enable_thinking, false);
+  assert.deepEqual(captured.options.chat_template_kwargs, { enable_thinking: false });
 });
 
 test('Pages analyzer rejects model output with unsupported financial certainty', async () => {

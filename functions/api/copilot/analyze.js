@@ -133,7 +133,7 @@ export async function onRequestPost({ request, env }) {
       temperature: 0.2,
       top_p: 0.85,
       max_tokens: 1800,
-      enable_thinking: false
+      chat_template_kwargs: { enable_thinking: false }
     });
     let result;
     try {
