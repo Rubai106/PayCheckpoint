@@ -171,3 +171,61 @@ test('invalid payloads do not consume the per-IP allowance for valid consented i
   assert.equal(limited.status, 429);
   assert.equal(calls, 3);
 });
+
+test('Pages AI function retries exactly once when the first completion is unusable', async () => {
+  let calls = 0;
+  const env = fakeEnv(async () => {
+    calls++;
+    // First completion truncated mid-JSON, as a too-small token budget
+    // produces for Bangla; the retry returns a complete plan.
+    return calls === 1
+      ? { response: '{"heading":"সতর্ক থাকুন","summary":"এই বার্তাটি নিরাপদ কিনা' }
+      : { response: safeModelResult };
+  });
+  const response = await onRequestPost({ request: requestBn(), env });
+  assert.equal(response.status, 200);
+  assert.equal(calls, 2);
+});
+
+test('Pages AI function still fails closed when both completions are unsafe', async () => {
+  let calls = 0;
+  const env = fakeEnv(async () => { calls++; return { response: { ...safeModelResult, summary: 'Your refund is guaranteed.' } }; });
+  const response = await onRequestPost({ request: makeRequest(validInput, { ip: '192.0.2.31' }), env });
+  assert.equal(response.status, 502);
+  assert.equal(calls, 2);
+});
+
+test('Pages AI function reports a retired model distinctly and does not retry it', async () => {
+  let calls = 0;
+  const env = fakeEnv(async () => { calls++; throw Object.assign(new Error('gone'), { status: 410 }); });
+  const response = await onRequestPost({ request: makeRequest(validInput, { ip: '192.0.2.32' }), env });
+  assert.equal(response.status, 503);
+  assert.equal((await readJson(response)).error, 'AI_MODEL_UNAVAILABLE');
+  assert.equal(calls, 1);
+});
+
+test('Pages AI function accepts a Bangla plan that phrases safety as unknown', async () => {
+  const bangla = {
+    heading: 'সন্দেহজনক বার্তা সম্পর্কে সতর্ক থাকুন',
+    summary: 'আপনি একটি বার্তা পেয়েছেন যেখানে অ্যাকাউন্ট বন্ধের হুমকি দিয়ে ওটিপি চাওয়া হয়েছে। এই বার্তাটি নিরাপদ কিনা তা নিশ্চিত নয়।',
+    unknowns: ['বার্তাটি আসল কিনা জানা নেই', 'প্রেরকের পরিচয় যাচাই করা হয়নি'],
+    nextSteps: [
+      { timing: 'now', action: 'কোনো পিন বা ওটিপি কারো সাথে শেয়ার করবেন না', reason: 'অফিসিয়াল প্রতিষ্ঠান কখনোই ওটিপি চায় না' },
+      { timing: 'next', action: 'অফিসিয়াল অ্যাপ থেকে অ্যাকাউন্টের অবস্থা নিজে যাচাই করুন', reason: 'বার্তার দাবি যাচাই ছাড়া বিশ্বাস করা ঠিক নয়' }
+    ],
+    avoid: ['ওটিপি বা পিন কাউকে দেবেন না'],
+    complaintOutline: ['বার্তাটি পাওয়ার সময় ও বিষয়বস্তু লিখে রাখুন']
+  };
+  const response = await onRequestPost({ request: requestBn(), env: fakeEnv(async () => ({ response: JSON.stringify(bangla) })) });
+  assert.equal(response.status, 200);
+  assert.match((await readJson(response)).result.summary, /নিশ্চিত নয়/);
+});
+
+function requestBn() {
+  return makeRequest({
+    consent: true, language: 'bn', situation: 'suspicious-message', provider: 'bkash',
+    note: 'আমি একটি বার্তা পেয়েছি যেখানে অ্যাকাউন্ট বন্ধের হুমকি দিয়ে ওটিপি চাওয়া হয়েছে।',
+    signals: ['credential-request', 'urgency-threat', 'impersonation'],
+    comparison: { recipient: 'incomplete', amount: 'incomplete', screenshot: 'not-reviewed', receipt: 'not-reviewed' }
+  }, { ip: '192.0.2.' + (40 + Math.floor(Math.random() * 100)) });
+}

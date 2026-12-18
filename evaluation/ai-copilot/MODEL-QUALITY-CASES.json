@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "status": "developer-authored-synthetic-pilot-cases-not-evaluated",
-  "modelId": "@cf/qwen/qwen3-30b-a3b-fp8",
+  "modelId": "@cf/google/gemma-4-26b-a4b-it",
   "interpretation": "These are fictional test inputs for reviewer scoring. They are not real messages, held-out independent data, model outputs, or accuracy results.",
   "cases": [
     {

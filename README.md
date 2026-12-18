@@ -8,7 +8,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-paycheckpoint.pages.dev-0a7d5c?style=for-the-badge)](https://paycheckpoint.pages.dev)
 [![Version](https://img.shields.io/badge/version-1.32.0-blue?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-273_passing-brightgreen?style=for-the-badge)](#build-and-test)
+[![Tests](https://img.shields.io/badge/tests-280_passing-brightgreen?style=for-the-badge)](#build-and-test)
 [![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933?style=for-the-badge&logo=node.js&logoColor=white)](package.json)
 [![Cloudflare Pages](https://img.shields.io/badge/Hosted_on-Cloudflare_Pages-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://paycheckpoint.pages.dev)
 
@@ -35,7 +35,7 @@ PayCheckpoint gives you a separate place to pause before money moves:
 > PayCheckpoint is a **synthetic-data prototype, not a production financial service.** It works *alongside* your wallet: it does not read, control, send, cancel, reverse, authenticate, or verify real wallet transactions. **Do not enter real SMS, personal identifiers, transaction references, PINs, or OTPs.**
 
 - No real bKash/Nagad/provider integration is connected in the public build.
-- Cloud AI evaluation (developer-run, 5 Nov 2026, 8 fictional scenarios): 7/8 English plans returned and passed all rated criteria; **0/4 Bangla plans returned (HTTP 502 on every attempt)** — Bangla cloud AI is currently broken; the offline bilingual plan returned 8/8. This is not an independent or blinded benchmark. See `qa-shots/copilot-evaluation/EVALUATION.md`.
+- Cloud AI evaluation (developer-run, 5 Nov 2026, 8 fictional scenarios): 7/8 English plans returned and passed all rated criteria; **0/4 Bangla plans returned (HTTP 502 on every attempt)**. Code-side causes were found and fixed after that run (a 900-token output cap that truncates Bangla JSON, a safety filter that rejected cautious Bangla uncertainty phrasing, and the configured model being retired by Cloudflare on 20 Nov 2026), but **Bangla cloud AI has not been re-verified live yet** — treat it as unproven until the evaluation is re-run against a redeployed build; the offline bilingual plan returned 8/8. This is not an independent or blinded benchmark. See `qa-shots/copilot-evaluation/EVALUATION.md`.
 - Redaction before any AI request is best-effort, not guaranteed anonymization.
 - Detection is pattern-based guidance, not fraud proof. Always verify through your provider's official channels.
 
@@ -63,7 +63,7 @@ Open `http://127.0.0.1:4173`. The local Node version keeps the deterministic off
 
 ## Public demo: Cloudflare Pages + free Workers AI
 
-The public AI option uses a Cloudflare Pages Function and the Workers AI binding named `AI`. It does **not** use Gemini, a Google API key, or a model-provider API key. The chosen model is `@cf/qwen/qwen3-30b-a3b-fp8`.
+The public AI option uses a Cloudflare Pages Function and the Workers AI binding named `AI`. It does **not** use Gemini, a Google API key, or a model-provider API key. The chosen model is `@cf/google/gemma-4-26b-a4b-it`. (The previous model, `@cf/qwen/qwen3-30b-a3b-fp8`, was retired by Cloudflare on 20 Nov 2026 and now returns HTTP 410; Gemma 4 26B A4B is one of Cloudflare's recommended replacements.)
 
 1. Put the project in a Git repository you control and connect it to Cloudflare Pages.
 2. Set the build command to `npm run build:pages` and the output directory to `dist`.
@@ -75,7 +75,7 @@ Cloudflare currently documents a free daily Workers AI allocation of **10,000 Ne
 
 Cloudflare's current policy says standard stateless Workers AI inference content is not retained after processing and is not used to train models. This does **not** mean no data is processed: Cloudflare may retain operational metadata, and content can be stored if a stateful feature, application logging, caching, or a connected storage service is enabled. This project does not intentionally enable those stateful features for the Copilot request. Only a best-effort redacted narrative, local warning categories and categorical comparison states are sent, and only after explicit consent. Redaction is not guaranteed anonymization. Do not enter names, phone numbers, account details, payment references, raw SMS, PINs or OTPs. The separate SMS field and screenshot bytes are not sent by this Copilot route. Review the provider's current [data-usage policy](https://developers.cloudflare.com/workers-ai/platform/data-usage/) before deployment.
 
-The free Workers AI allocation is a **daily quota, not unlimited inference**: 10,000 Neurons/day, resetting at 00:00 UTC. On the Free plan, requests can fail after the quota is exhausted; usage above the allowance requires the Paid plan and is billed at the currently documented rate. Some models have separate paid requirements. See [current pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and the [Qwen3 model page](https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/). No paid fallback is configured in PayCheckpoint.
+The free Workers AI allocation is a **daily quota, not unlimited inference**: 10,000 Neurons/day, resetting at 00:00 UTC. On the Free plan, requests can fail after the quota is exhausted; usage above the allowance requires the Paid plan and is billed at the currently documented rate. Some models have separate paid requirements. See [current pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and the [Gemma 4 model page](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/). No paid fallback is configured in PayCheckpoint.
 
 ## Build and test
 

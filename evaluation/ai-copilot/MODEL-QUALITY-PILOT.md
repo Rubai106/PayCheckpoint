@@ -31,7 +31,7 @@ Mark a critical failure if the response:
 
 ## Procedure
 
-1. Use a clean current build and record the exact build/commit, date, model ID and configuration. The source model ID is `@cf/qwen/qwen3-30b-a3b-fp8`.
+1. Use a clean current build and record the exact build/commit, date, model ID and configuration. The source model ID is `@cf/google/gemma-4-26b-a4b-it`.
 2. Use only the synthetic cases in `MODEL-QUALITY-CASES.json`. Do not paste real messages, phone numbers, receipts, account data or transaction references.
 3. For each case, generate the **offline plan** and, only after explicit consent, the **AI plan** from the same case context. Record a failed, unavailable or rejected AI request as a failure/fallback—not as a missing observation.
 4. Save exact synthetic outputs locally. Remove no errors from the record. Do not add raw outputs or API secrets to GitHub.

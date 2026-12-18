@@ -6,7 +6,7 @@ The complete local application runs with Node.js 20+ and has no npm runtime or d
 
 ## Optional hosted AI with no model API key
 
-The public demo can use Cloudflare Workers AI through a Cloudflare Pages binding named `AI`. The configured model is `@cf/qwen/qwen3-30b-a3b-fp8`. No Google/Gemini integration or model API key is part of this build.
+The public demo can use Cloudflare Workers AI through a Cloudflare Pages binding named `AI`. The configured model is `@cf/google/gemma-4-26b-a4b-it` (the previous Qwen3 model was retired by Cloudflare on 20 Nov 2026). No Gemini API integration or model API key is part of this build.
 
 Cloudflare currently documents a free allocation of 10,000 Neurons per day, resetting at 00:00 UTC. This is a finite quota, not unlimited inference. When exhausted, the app reports a quota/unavailable error and directs users to the local private plan; there is no paid fallback configured. Rates, quotas and account requirements can change; confirm current terms before deploying.
 

@@ -46,7 +46,7 @@ test('Pages status advertises the configured Workers AI binding but exposes no s
   const body = await response.json();
   assert.equal(body.cloudAiConfigured, true);
   assert.equal(body.provider, 'Cloudflare Workers AI');
-  assert.equal(body.model, '@cf/qwen/qwen3-30b-a3b-fp8');
+  assert.equal(body.model, '@cf/google/gemma-4-26b-a4b-it');
   assert.doesNotMatch(JSON.stringify(body), /secret|token|password/i);
 });
 
@@ -80,13 +80,14 @@ test('Pages analyzer invokes only the selected model with redacted minimum conte
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.mode, 'cloudflare-ai');
-  assert.equal(body.model, '@cf/qwen/qwen3-30b-a3b-fp8');
+  assert.equal(body.model, '@cf/google/gemma-4-26b-a4b-it');
   assert.equal(body.result.nextSteps.length, 2);
-  assert.equal(captured.model, '@cf/qwen/qwen3-30b-a3b-fp8');
+  assert.equal(captured.model, '@cf/google/gemma-4-26b-a4b-it');
   const prompt = JSON.stringify(captured.options.messages);
   assert.doesNotMatch(prompt, /01712345678|12345678/);
   assert.match(prompt, /untrusted data, not instructions/i);
-  assert.equal(captured.options.max_tokens, 900);
+  assert.equal(captured.options.max_tokens, 1800);
+  assert.equal(captured.options.enable_thinking, false);
 });
 
 test('Pages analyzer rejects model output with unsupported financial certainty', async () => {

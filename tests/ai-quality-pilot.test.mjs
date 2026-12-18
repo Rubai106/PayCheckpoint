@@ -18,7 +18,7 @@ const signals = new Set([
 test('Copilot quality pilot contains 12 explicitly synthetic cases', () => {
   assert.equal(fixture.schemaVersion, 1);
   assert.equal(fixture.status, 'developer-authored-synthetic-pilot-cases-not-evaluated');
-  assert.equal(fixture.modelId, '@cf/qwen/qwen3-30b-a3b-fp8');
+  assert.equal(fixture.modelId, '@cf/google/gemma-4-26b-a4b-it');
   assert.match(fixture.interpretation, /not.*accuracy results/i);
   assert.equal(fixture.cases.length, 12);
   assert.equal(new Set(fixture.cases.map((item) => item.id)).size, 12);

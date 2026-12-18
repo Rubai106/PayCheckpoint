@@ -79,7 +79,9 @@ function extractModelOutput(output) {
 function parseJsonText(text) {
   const trimmed = String(text || '').trim();
   if (!trimmed || trimmed.length > 14000) throw new Error('Empty or oversized model output');
-  const unfenced = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const unfenced = trimmed
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   const start = unfenced.indexOf('{');
   const end = unfenced.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('Model output is not a JSON object');
@@ -120,16 +122,34 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const messages = buildCopilotMessages(input);
-    // Qwen3 is not listed in the current Workers AI JSON-Mode supported-model
-    // set. We request JSON in the prompt, then parse and validate strictly here.
-    const modelOutput = await env.AI.run(CLOUDFLARE_MODEL_ID, {
-      messages,
+    // We request JSON in the prompt, then parse and validate strictly here.
+    // max_tokens must cover Bangla: the same plan that takes ~450 output
+    // tokens in English needs roughly 2-3x as many in Bangla script, so the
+    // old 900-token cap truncated Bangla JSON mid-object and every Bangla
+    // evaluation call failed validation with HTTP 502. Thinking is disabled
+    // so reasoning tokens cannot consume the answer budget either.
+    const runModel = extraMessages => env.AI.run(CLOUDFLARE_MODEL_ID, {
+      messages: extraMessages ? [...messages, ...extraMessages] : messages,
       temperature: 0.2,
       top_p: 0.85,
-      max_tokens: 900
+      max_tokens: 1800,
+      enable_thinking: false
     });
-    const parsed = extractModelOutput(modelOutput);
-    const result = normalizeModelOutput(parsed, input.language);
+    let result;
+    try {
+      result = normalizeModelOutput(extractModelOutput(await runModel()), input.language);
+    } catch (firstError) {
+      // A quota/model-availability error will not heal on retry; only an
+      // unusable (truncated, malformed or safety-rejected) completion gets
+      // exactly one stricter retry, so a single bad sample does not leave
+      // the user with no plan. The retry is bounded and still validated.
+      if (firstError?.status === 429 || firstError?.status === 410) throw firstError;
+      console.error('copilot: retrying once after unusable model output', firstError?.name || 'Error');
+      result = normalizeModelOutput(extractModelOutput(await runModel([{
+        role: 'user',
+        content: 'Your previous output could not be used. Reply again with only the compact JSON object described above, shorter this time, with no extra fields and no markdown. Phrase anything unverified as unknown; do not assert that anything is safe, genuine, verified or completed.'
+      }])), input.language);
+    }
     return json({
       mode: 'cloudflare-ai',
       provider: 'Cloudflare Workers AI',
@@ -139,13 +159,26 @@ export async function onRequestPost({ request, env }) {
       dataShared: ['best-effort-redacted narrative', 'local warning categories', 'categorical comparison states']
     });
   } catch (error) {
-    const status = error?.status === 429 ? 429 : 502;
+    // Log only the failure class, never user content, so the next outage is
+    // diagnosable from deployment logs instead of one generic 502.
+    console.error('copilot: model request failed', error?.status || '', error?.name || 'Error');
+    if (error?.status === 429) {
+      return json({
+        error: 'AI_QUOTA_OR_RATE_LIMIT',
+        message: 'The free AI quota or request limit may have been reached. No result was generated; use the private offline plan.'
+      }, 429, { 'Retry-After': '60' });
+    }
+    if (error?.status === 410) {
+      // Workers AI returns 410 when a model ID has been retired.
+      return json({
+        error: 'AI_MODEL_UNAVAILABLE',
+        message: 'The configured AI model is no longer available. No result was generated; use the private offline plan.'
+      }, 503);
+    }
     return json({
-      error: status === 429 ? 'AI_QUOTA_OR_RATE_LIMIT' : 'AI_UNAVAILABLE',
-      message: status === 429
-        ? 'The free AI quota or request limit may have been reached. No result was generated; use the private offline plan.'
-        : 'The AI service returned an unavailable or invalid result. No financial conclusion was generated; use the private offline plan.'
-    }, status, status === 429 ? { 'Retry-After': '60' } : {});
+      error: 'AI_UNAVAILABLE',
+      message: 'The AI service returned an unavailable or invalid result. No financial conclusion was generated; use the private offline plan.'
+    }, 502);
   }
 }
 

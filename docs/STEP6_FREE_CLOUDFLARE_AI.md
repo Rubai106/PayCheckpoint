@@ -9,8 +9,8 @@ The previous Copilot depended on a Google model API key. The owner has no paid A
 - Local development: Node server, `cloudAiConfigured=false`, no network request from the Copilot service.
 - Public deployment: Cloudflare Pages Function at `/api/copilot/analyze`.
 - Model binding: Workers AI binding exactly named `AI`; no API key is required by the app.
-- Model: `@cf/qwen/qwen3-30b-a3b-fp8`.
-- Output handling: prompt requests JSON; JavaScript parses and validates the exact allowed shape. Qwen3 is not assumed to support Cloudflare's JSON Mode feature.
+- Model: `@cf/google/gemma-4-26b-a4b-it` (migrated after Cloudflare retired `@cf/qwen/qwen3-30b-a3b-fp8` on 2026-11-20; requests to a retired model fail with HTTP 410).
+- Output handling: prompt requests compact JSON; JavaScript parses and validates the allowed shape, drops extra fields, and retries exactly once if a completion is unusable. `max_tokens` is 1800 with thinking disabled, because Bangla output needs roughly 2-3x the tokens of the same English plan and the earlier 900-token cap truncated Bangla JSON.
 - User data: minimum categorical context and a best-effort redacted narrative, only after explicit consent. No separate SMS field or screenshot bytes. Redaction is not a guarantee of anonymity.
 - Limits: 10,000 Neurons/day documented free allocation at time of implementation, not guaranteed unlimited. Requests can fail after quota exhaustion; no paid fallback exists.
 - Hosted Pages case storage, payment-provider adapter and local synthetic lab are intentionally disabled.
@@ -38,8 +38,8 @@ The repository's Node tests mock the Workers AI binding. They validate function 
 ## Research references
 
 - Cloudflare Workers AI pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
-- Qwen3 30B A3B model: https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/
+- Gemma 4 26B A4B model: https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
+- Model deprecation notice: https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations
 - Cloudflare Pages Functions bindings: https://developers.cloudflare.com/pages/functions/bindings/
 - Cloudflare Workers AI JSON Mode supported models: https://developers.cloudflare.com/workers-ai/features/json-mode/
 - Cloudflare Workers AI data usage: https://developers.cloudflare.com/workers-ai/platform/data-usage/
-- Qwen3 model family and language coverage: https://qwenlm.github.io/blog/qwen3/

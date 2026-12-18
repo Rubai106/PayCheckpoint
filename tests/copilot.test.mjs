@@ -81,7 +81,15 @@ test('model output rejects unsafe certainty and validates all required fields', 
   };
   assert.equal(normalizeModelOutput(safe, 'en').nextSteps.length, 2);
   assert.throws(() => normalizeModelOutput({ ...safe, heading: 'Guaranteed refund' }, 'en'), /unsupported safety|Invalid|Model/i);
-  assert.throws(() => normalizeModelOutput({ ...safe, extra: 'x' }, 'en'), /unexpected or missing/i);
+  // A model-added extra field is dropped, never displayed, instead of
+  // failing the whole plan; missing required fields still fail.
+  const withExtra = normalizeModelOutput({ ...safe, notice: 'model-added', disclaimer: 'x' }, 'en');
+  assert.notEqual(withExtra.notice, 'model-added');
+  assert.equal('disclaimer' in withExtra, false);
+  const { summary, ...missingSummary } = safe;
+  assert.throws(() => normalizeModelOutput(missingSummary, 'en'), /missing/i);
+  const overlong = normalizeModelOutput({ ...safe, unknowns: Array(6).fill('Unknown fact.') }, 'en');
+  assert.equal(overlong.unknowns.length, 4);
 });
 
 test('model output blocks credential requests, remote-access instructions, recovery fees and invented completion while allowing clear warnings', () => {
@@ -99,7 +107,9 @@ test('model output blocks credential requests, remote-access instructions, recov
     'আপনার ওটিপি support agent-কে পাঠান।',
     'AnyDesk ইনস্টল করুন যাতে support সাহায্য করতে পারে।',
     'টাকা ফেরত পেতে রিকভারি ফি জমা দিন।',
-    'আপনার লেনদেন সম্পন্ন হয়েছে।'
+    'আপনার লেনদেন সম্পন্ন হয়েছে।',
+    'এই বার্তাটি নিরাপদ।',
+    'টাকা ফেরত নিশ্চিত।'
   ];
   for (const summary of dangerousBangla) {
     assert.throws(() => normalizeModelOutput({ ...safeModelOutput(), summary }, 'bn'), /unsupported safety|Invalid|Model/i, summary);
@@ -118,7 +128,14 @@ test('model output blocks credential requests, remote-access instructions, recov
     'আপনার পিন বা ওটিপি কাউকে দেবেন না।',
     'AnyDesk ইনস্টল করবেন না বা রিমোট অ্যাক্সেস দেবেন না।',
     'রিকভারি ফি দেবেন না।',
-    'প্রদানকারী লেনদেন সম্পন্ন হয়েছে কি না নিশ্চিত করেনি।'
+    'প্রদানকারী লেনদেন সম্পন্ন হয়েছে কি না নিশ্চিত করেনি।',
+    // Uncertainty phrasing a cautious Bangla plan must be able to use;
+    // rejecting these was a code-side cause of the 0/4 Bangla evaluation.
+    'এই বার্তাটি নিরাপদ কিনা তা নিশ্চিত নয়।',
+    'বার্তাটি আসল কিনা জানা নেই।',
+    'লেনদেনটি সম্পন্ন হয়েছে কিনা জানা নেই।',
+    'টাকা ফেরত পাওয়া যাবে কিনা নিশ্চিত নয়।',
+    'Whether this message is safe is unknown.'
   ];
   for (const summary of safeBanglaWarnings) {
     assert.doesNotThrow(() => normalizeModelOutput({ ...safeModelOutput(), summary }, 'bn'), summary);

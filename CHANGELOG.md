@@ -1,3 +1,11 @@
+## v1.32.0 follow-up — Copilot cloud repair (retired model, Bangla token budget, safety-filter false positives)
+- Migrated the Workers AI model from `@cf/qwen/qwen3-30b-a3b-fp8`, retired by Cloudflare on 2026-11-20 (HTTP 410), to Cloudflare's recommended smaller replacement `@cf/google/gemma-4-26b-a4b-it`; a retired-model response is now reported distinctly (`AI_MODEL_UNAVAILABLE`) instead of a generic 502.
+- Raised `max_tokens` 900 → 1800 and disabled thinking: the same plan needs roughly 2-3x as many output tokens in Bangla script as in English, so Bangla JSON was truncated mid-object. The prompt now also caps field lengths.
+- Fixed safety-filter false positives that rejected cautious Bangla uncertainty phrasing (e.g. "নিরাপদ কিনা জানা নেই") and the English equivalent; dangerous assertions in both languages are still rejected, and a reversed-order Bangla refund-guarantee pattern was added.
+- Model output handling now drops extra fields and truncates over-long lists instead of failing the whole plan, and retries exactly once with a stricter prompt when a completion is unusable (never on quota/retired-model errors).
+- Offline plan: an after-payment amount/recipient conflict is now named as the key unknown (evaluation case 7), and a suspicious message with no recorded warning pattern no longer gets the same alarm wording as a flagged scam (evaluation case 6).
+- Not yet re-verified live: the 5 Nov 2026 evaluation (7/8 English, 0/4 Bangla) predates these fixes and the model retirement; re-run it against a redeployed build before claiming Bangla cloud AI works.
+
 ## v1.32.0 follow-up — fix incident navigation and recovery digit-diff
 - Incident jump links now bypass the public-section navigation handler and scroll to their target inside the open incident workspace.
 - Recovery SMS review now offers optional intended recipient and amount inputs in English and Bangla, stores supplied intent before comparing reviewed receipt fields, and exposes the existing precise mismatch/digit-position explanation.
