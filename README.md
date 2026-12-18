@@ -1,4 +1,45 @@
-# PayCheckpoint v1.32.0
+<div align="center">
+
+# PayCheckpoint
+
+### Check before you send. · টাকা পাঠানোর আগে যাচাই করুন।
+
+**A bilingual (English/Bangla), local-first payment-safety prototype for Bangladesh mobile financial services (MFS) users.**
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-paycheckpoint.pages.dev-0a7d5c?style=for-the-badge)](https://paycheckpoint.pages.dev)
+[![Version](https://img.shields.io/badge/version-1.32.0-blue?style=for-the-badge)](package.json)
+[![Tests](https://img.shields.io/badge/tests-273_passing-brightgreen?style=for-the-badge)](#build-and-test)
+[![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933?style=for-the-badge&logo=node.js&logoColor=white)](package.json)
+[![Cloudflare Pages](https://img.shields.io/badge/Hosted_on-Cloudflare_Pages-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://paycheckpoint.pages.dev)
+
+[![PayCheckpoint live site](https://image.thum.io/get/width/1200/https://paycheckpoint.pages.dev)](https://paycheckpoint.pages.dev)
+
+**[▶ Open the live app](https://paycheckpoint.pages.dev)** · [Documentation index](docs/README.md) · [Run locally](#run-locally)
+
+</div>
+
+## What it does
+
+PayCheckpoint gives you a separate place to pause before money moves:
+
+- **Before payment** — record the recipient and amount you *intend* to pay, then compare them against the values you are about to enter in your wallet app. A single changed digit is flagged.
+- **Suspicious message** — review a payment request or conversation locally for common scam patterns, in English or Bangla.
+- **After payment** — if money has already left, organise your evidence into a Payment Incident Dossier with a share-safe brief and sensible next steps.
+- **Evidence Map** — six sources (intent, instruction, entry, SMS, receipt, screenshot) compared side by side, each labelled by where it came from.
+- **Receipt review** — OCR-assisted receipt-field checking with manual confirmation.
+- **Optional AI Copilot** — a consent-gated, redacted narrative can be sent to Cloudflare Workers AI for a plan; a deterministic offline plan always works without it.
+
+## Honest limitations — read this first
+
+> [!WARNING]
+> PayCheckpoint is a **synthetic-data prototype, not a production financial service.** It works *alongside* your wallet: it does not read, control, send, cancel, reverse, authenticate, or verify real wallet transactions. **Do not enter real SMS, personal identifiers, transaction references, PINs, or OTPs.**
+
+- No real bKash/Nagad/provider integration is connected in the public build.
+- Cloud AI evaluation (developer-run, 5 Nov 2026, 8 fictional scenarios): 7/8 English plans returned and passed all rated criteria; **0/4 Bangla plans returned (HTTP 502 on every attempt)** — Bangla cloud AI is currently broken; the offline bilingual plan returned 8/8. This is not an independent or blinded benchmark. See `qa-shots/copilot-evaluation/EVALUATION.md`.
+- Redaction before any AI request is best-effort, not guaranteed anonymization.
+- Detection is pattern-based guidance, not fraud proof. Always verify through your provider's official channels.
+
+---
 
 PayCheckpoint is a bilingual (English/Bangla), local-first **B2C prototype** for individuals using Bangladesh mobile financial services (MFS). Its core job is to give a consumer a separate place to record the recipient and amount they intend to pay, compare that intent with the values they are preparing to enter in their own wallet app, review suspicious payment requests, and organise evidence and next steps if a payment goes wrong. The product combines source-aware Checkpoint Intelligence, a six-source Evidence Map, local message/conversation review, receipt-field review, a Payment Incident Dossier and a share-safe brief. It works alongside a wallet; it does not read, control, send, cancel, reverse, authenticate or verify real wallet transactions. The current build is a synthetic-data prototype, not a production financial service: do not enter real SMS, personal identifiers, transaction references, PINs or OTPs.
 
